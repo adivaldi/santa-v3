@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Losowanie Prezentów</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 500px;
+            margin: 50px auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        select, button {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border: 2px solid #ddd;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        select {
+            cursor: pointer;
+        }
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #5568d3;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f0f9ff;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            display: none;
+        }
+        .result.show {
+            display: block;
+        }
+        .result h2 {
+            margin-top: 0;
+            color: #667eea;
+        }
+        .admin-section {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px dashed #ddd;
+        }
+        .admin-toggle {
+            color: #999;
+            font-size: 12px;
+            cursor: pointer;
+            text-align: center;
+        }
+        .admin-toggle:hover {
+            color: #667eea;
+        }
+        .admin-content {
+            display: none;
+            margin-top: 10px;
+        }
+        .admin-content.show {
+            display: block;
+        }
+        .reset-btn {
+            background: #dc2626;
+        }
+        .reset-btn:hover {
+            background: #b91c1c;
+        }
+        .error {
+            color: #dc2626;
+            margin-top: 10px;
+            text-align: center;
+        }
+        .loading {
+            text-align: center;
+            color: #667eea;
+            margin: 10px 0;
+        }
+        .checkbox-item {
+            padding: 8px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .checkbox-item input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: default;
+            pointer-events: none;
+            accent-color: #667eea;
+        }
+        .checkbox-item label {
+            font-size: 16px;
+            color: #333;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 99999;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal.show {
+            display: flex;
+        }
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 400px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            z-index: 100000;
+        }
+        .modal-buttons {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+        }
+        .modal-buttons button {
+            flex: 1;
+        }
+        .connected-banner {
+            margin-top: 12px;
+            text-align: center;
+            font-size: 14px;
+            color: #059669;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎁 Projekt Święty Sknerołaj</h1>
+
+        <select id="nameSelect">
+            <option value="">Wybierz swoje imię...</option>
+            <option value="Basia">Basia</option>
+            <option value="Włodek">Włodek</option>
+            <option value="Ania">Ania</option>
+            <option value="Robert">Robert</option>
+            <option value="Zuzia">Zuzia</option>
+            <option value="Ela">Ela</option>
+            <option value="Alicja">Alicja</option>
+            <option value="Kacper">Kacper</option>
+        </select>
+
+        <button id="drawBtn" disabled>Losuj!</button>
+
+        <div id="loading" class="loading" style="display: none;">Losuję...</div>
+        <div id="error" class="error"></div>
+
+        <div id="result" class="result">
+            <h2>Twoja osoba do obdarowania:</h2>
+            <p style="font-size: 24px; font-weight: bold; color: #333; text-align: center;" id="drawnName"></p>
+        </div>
+
+        <div style="margin-top: 30px; padding: 20px; background: #f9fafb; border-radius: 8px;">
+            <h3 style="margin-top: 0; color: #333;">Kto już wylosował?</h3>
+            <div id="checkboxList"></div>
+        </div>
+
+        <div class="admin-section">
+            <div class="admin-toggle" id="adminToggle">Dla Kacpra - nie włazić!</div>
+            <div class="admin-content" id="adminContent">
+                <button class="reset-btn" id="resetBtn">Reset</button>
+            </div>
+        </div>
+
+        <div id="connected" class="connected-banner" style="display:none;">Połączono z serwerem 🎄</div>
+    </div>
+
+    <div id="confirmModal" class="modal">
+        <div class="modal-content">
+            <h2 style="margin-top: 0;">⚠️ Uwaga!</h2>
+            <p style="font-size: 16px; line-height: 1.5;">Czy jesteś Kacprem? Jak nie i klikniesz dalej jest duża szansa że obsikasz się w nocy. Won stont!</p>
+            <div class="modal-buttons">
+                <button id="cancelBtn" style="background: #6b7280;">Anuluj</button>
+                <button id="confirmBtn" class="reset-btn">Resetuj</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const names = ['Basia', 'Włodek', 'Ania', 'Robert', 'Zuzia', 'Ela', 'Alicja', 'Kacper'];
+        const nameSelect = document.getElementById('nameSelect');
+        const drawBtn = document.getElementById('drawBtn');
+        const result = document.getElementById('result');
+        const drawnName = document.getElementById('drawnName');
+        const error = document.getElementById('error');
+        const loading = document.getElementById('loading');
+        const adminToggle = document.getElementById('adminToggle');
+        const adminContent = document.getElementById('adminContent');
+        const resetBtn = document.getElementById('resetBtn');
+        const checkboxList = document.getElementById('checkboxList');
+        const confirmModal = document.getElementById('confirmModal');
+        const confirmBtn = document.getElementById('confirmBtn');
+        const cancelBtn = document.getElementById('cancelBtn');
+        const connected = document.getElementById('connected');
+
+        // Initialize checkboxes
+        function initCheckboxes() {
+            checkboxList.innerHTML = names.map(name => `
+                <div class="checkbox-item">
+                    <input type="checkbox" id="check-${name}" disabled>
+                    <label for="check-${name}">${name}</label>
+                </div>
+            `).join('');
+        }
+
+        // Update checkboxes based on state
+        async function updateCheckboxes() {
+            const state = await getState();
+            names.forEach(name => {
+                const checkbox = document.getElementById(`check-${name}`);
+                if (checkbox) {
+                    checkbox.checked = !!state.draws[name];
+                }
+            });
+        }
+
+        // Initialize on load
+        initCheckboxes();
+        (async () => {
+            try {
+                await updateCheckboxes();
+                connected.style.display = 'block';
+            } catch (e) {
+                console.error("Blad polaczenia z serwerem:", e);
+                connected.style.display = 'none';
+            }
+        })();
+
+        // Enable button when name is selected
+        nameSelect.addEventListener('change', () => {
+            drawBtn.disabled = !nameSelect.value;
+            result.classList.remove('show');
+            error.textContent = '';
+        });
+
+        // Admin panel toggle
+        adminToggle.addEventListener('click', () => {
+            adminContent.classList.toggle('show');
+        });
+
+        // Draw function
+        drawBtn.addEventListener('click', async () => {
+            const selectedName = nameSelect.value;
+            if (!selectedName) return;
+
+            error.textContent = '';
+            result.classList.remove('show');
+            loading.style.display = 'block';
+            drawBtn.disabled = true;
+
+            try {
+                // Get current state
+                let state = await getState();
+
+                // Check if this person already drew
+                if (state.draws[selectedName]) {
+                    drawnName.textContent = state.draws[selectedName];
+                    result.classList.remove('show');
+                    setTimeout(() => result.classList.add('show'), 100);
+                    loading.style.display = 'none';
+                    drawBtn.disabled = false;
+                    return;
+                }
+
+                // Get available people (not drawn yet and not self)
+                const available = names.filter(name =>
+                    name !== selectedName && !state.assigned.includes(name)
+                );
+
+                if (available.length === 0) {
+                    error.textContent = 'Nie ma już dostępnych osób do wylosowania!';
+                    loading.style.display = 'none';
+                    drawBtn.disabled = false;
+                    return;
+                }
+
+                // Random draw
+                const drawn = available[Math.floor(Math.random() * available.length)];
+
+                // Save the draw via API
+                const res = await fetch('/api/draw', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: selectedName, drawn })
+                });
+
+                if (!res.ok) {
+                    const err = await res.json().catch(()=>({error:"unknown"}));
+                    throw new Error(err.error || 'Błąd serwera');
+                }
+
+                // Show result
+                drawnName.textContent = drawn;
+                result.classList.remove('show');
+                setTimeout(() => result.classList.add('show'), 100);
+
+                // Update checkboxes
+                await updateCheckboxes();
+            } catch (err) {
+                error.textContent = 'Wystąpił błąd. Spróbuj ponownie.';
+                console.error(err);
+            }
+
+            loading.style.display = 'none';
+            drawBtn.disabled = false;
+        });
+
+        // Reset function - show modal
+        resetBtn.addEventListener('click', () => {
+            confirmModal.classList.add('show');
+        });
+
+        // Cancel reset
+        cancelBtn.addEventListener('click', () => {
+            confirmModal.classList.remove('show');
+        });
+
+        // Confirm reset
+        confirmBtn.addEventListener('click', async () => {
+            confirmModal.classList.remove('show');
+            loading.style.display = 'block';
+            try {
+                const res = await fetch('/api/reset', { method: 'POST' });
+                if (!res.ok) throw new Error('Błąd resetu');
+                // refresh state
+                await updateCheckboxes();
+                result.classList.remove('show');
+                error.textContent = '';
+                alert('Zresetowano!');
+            } catch (err) {
+                error.textContent = 'Błąd podczas resetowania.';
+                console.error(err);
+            }
+            loading.style.display = 'none';
+        });
+
+        // Helper functions
+        async function getState() {
+            const res = await fetch('/api/state');
+            if (!res.ok) throw new Error('Nie można pobrać stanu');
+            return await res.json();
+        }
+    </script>
+</body>
+</html>
